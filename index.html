@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Maps - Fixed Version</title>
+    
+    <!-- Leaflet CSS - PASTIKAN INI ADA -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" 
+          crossorigin=""/>
+    
+    <style>
+        /* Reset dan Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+        
+        /* 🗺️ MAP CONTAINER - INI YANG PENTING */
+        #map {
+            height: 100vh;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        
+        /* Search Panel */
+        .search-panel {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            width: 90%;
+            max-width: 500px;
+        }
+        
+        .search-box {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+        
+        .search-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .search-btn:hover {
+            background: #45a049;
+        }
+        
+        /* Controls */
+        .controls {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            z-index: 1000;
+        }
+        
+        .control-btn {
+            display: block;
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: none;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .control-btn:hover {
+            background: #f0f0f0;
+        }
+        
+        /* Results */
+        .results {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 999;
+            width: 90%;
+            max-width: 500px;
+            max-height: 300px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: none;
+        }
+        
+        .result-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+        
+        .result-item:hover {
+            background: #f5f5f5;
+        }
+        
+        /* Info Panel */
+        .info-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            max-width: 300px;
+            display: none;
+        }
+        
+        /* Loading */
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2000;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: none;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4CAF50;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Debug Info */
+        .debug {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <!-- 🗺️ MAP CONTAINER - INI YANG MENAMPILKAN PETA -->
+    <div id="map"></div>
+    
+    <!-- Search Panel -->
+    <div class="search-panel">
+        <div class="search-box">
+            <input type="text" id="searchInput" class="search-input" 
+                   placeholder="Cari alamat, jalan, atau tempat...">
+            <button onclick="searchLocation()" class="search-btn">
+                🔍 Cari Lokasi
+            </button>
+        </div>
+    </div>
+    
+    <!-- Search Results -->
+    <div id="results" class="results"></div>
+    
+    <!-- Controls -->
+    <div class="controls">
+        <button onclick="getCurrentLocation()" class="control-btn" title="Lokasi Saya">
+            📍
+        </button>
+        <button onclick="clearMarkers()" class="control-btn" title="Hapus Marker">
+            🗑️
+        </button>
+        <button onclick="changeMapStyle()" class="control-btn" title="Ganti Peta">
+            🗺️
+        </button>
+    </div>
+    
+    <!-- Info Panel -->
+    <div id="infoPanel" class="info-panel">
+        <h3>Informasi Lokasi</h3>
+        <div id="infoContent"></div>
+    </div>
+    
+    <!-- Loading -->
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <p style="text-align: center; margin-top: 10px;">Mencari lokasi...</p>
+    </div>
+    
+    <!-- Debug Info -->
+    <div class="debug" id="debugInfo">
+        Debug: Loading...
+    </div>
+    
+    <!-- Leaflet JS - PASTIKAN INI ADA DAN BENAR -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" 
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" 
+            crossorigin=""></script>
+    
+    <script>
+        // 🗺️ INISIALISASI PETA - INI BAGIAN KRUSIAL
+        console.log('Initializing map...');
+        
+        let map;
+        let markers = [];
+        let currentLayer = 0;
+        
+        // Tile layers yang lebih reliable
+        const tileLayers = [
+            // OpenStreetMap - Paling reliable
+            {
+                name: 'Streets',
+                url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                attribution: '© OpenStreetMap contributors'
+            },
+            // CartoDB - Backup jika OSM gagal
+            {
+                name: 'CartoDB',
+                url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+                attribution: '© CartoDB'
+            },
+            // OpenTopoMap - Alternative
+            {
+                name: 'Terrain',
+                url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+                attribution: '© OpenTopoMap'
+            }
+        ];
+        
+        // Fungsi untuk menginisialisasi peta
+        function initMap() {
+            try {
+                // Coba inisialisasi dengan Jakarta
+                map = L.map('map').setView([-6.2088, 106.8456], 13);
+                
+                // Tambahkan tile layer pertama
+                const tileLayer = L.tileLayer(tileLayers[0].url, {
+                    attribution: tileLayers[0].attribution,
+                    maxZoom: 19
+                });
+                
+                // Event listeners untuk debugging
+                tileLayer.on('load', function() {
+                    console.log('✅ Map tiles loaded successfully!');
+                    updateDebug('Map loaded successfully');
+                });
+                
+                tileLayer.on('tileerror', function(e) {
+                    console.error('❌ Tile loading error:', e);
+                    updateDebug('Tile error: ' + e.error);
+                });
+                
+                tileLayer.addTo(map);
+                
+                // Tambahkan event listener ke peta
+                map.on('click', function(e) {
+                    console.log('Map clicked at:', e.latlng);
+                    addMarker(e.latlng.lat, e.latlng.lng, 'Lokasi Dipilih');
+                });
+                
+                map.on('moveend', function() {
+                    updateDebug(`Center: ${map.getCenter().lat.toFixed(4)}, ${map.getCenter().lng.toFixed(4)} | Zoom: ${map.getZoom()}`);
+                });
+                
+                console.log('✅ Map initialized successfully!');
+                updateDebug('Map ready - Jakarta');
+                
+                // Tambahkan marker default di Jakarta
+                addMarker(-6.2088, 106.8456, 'Jakarta - Lokasi Default');
+                
+            } catch (error) {
+                console.error('❌ Map initialization failed:', error);
+                updateDebug('ERROR: ' + error.message);
+            }
+        }
+        
+        // Fungsi untuk menambah marker
+        function addMarker(lat, lng, title) {
+            // Hapus marker lama
+            clearMarkers();
+            
+            const marker = L.marker([lat, lng]).addTo(map);
+            marker.bindPopup(`<b>${title}</b><br>Lat: ${lat.toFixed(6)}<br>Lng: ${lng.toFixed(6)}`);
+            marker.openPopup();
+            
+            markers.push(marker);
+            
+            // Update info panel
+            updateInfo(lat, lng, title);
+        }
+        
+        // Fungsi pencarian lokasi
+        async function searchLocation() {
+            const query = document.getElementById('searchInput').value;
+            if (!query) return;
+            
+            showLoading(true);
+            
+            try {
+                // Gunakan Nominatim API
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&accept-language=id`
+                );
+                
+                const data = await response.json();
+                
+                if (data.length > 0) {
+                    displayResults(data);
+                } else {
+                    alert('Lokasi tidak ditemukan');
+                }
+            } catch (error) {
+                console.error('Search error:', error);
+                alert('Terjadi kesalahan saat mencari');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Tampilkan hasil pencarian
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '';
+            
+            results.forEach(result => {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                item.innerHTML = `
+                    <strong>${result.display_name.split(',')[0]}</strong><br>
+                    <small>${result.display_name}</small>
+                `;
+                item.onclick = () => {
+                    addMarker(result.lat, result.lon, result.display_name);
+                    resultsDiv.style.display = 'none';
+                };
+                resultsDiv.appendChild(item);
+            });
+            
+            resultsDiv.style.display = 'block';
+        }
+        
+        // Dapatkan lokasi saat ini
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                showLoading(true);
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        map.setView([lat, lng], 15);
+                        addMarker(lat, lng, 'Lokasi Anda');
+                        showLoading(false);
+                    },
+                    (error) => {
+                        console.error('Geolocation error:', error);
+                        alert('Tidak dapat mendapatkan lokasi Anda');
+                        showLoading(false);
+                    }
+                );
+            } else {
+                alert('Geolocation tidak didukung browser Anda');
+            }
+        }
+        
+        // Hapus semua marker
+        function clearMarkers() {
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+            document.getElementById('infoPanel').style.display = 'none';
+        }
+        
+        // Ganti style peta
+        function changeMapStyle() {
+            currentLayer = (currentLayer + 1) % tileLayers.length;
+            
+            // Hapus layer lama
+            map.eachLayer(function(layer) {
+                if (layer instanceof L.TileLayer) {
+                    map.removeLayer(layer);
+                }
+            });
+            
+            // Tambahkan layer baru
+            const newLayer = L.tileLayer(tileLayers[currentLayer].url, {
+                attribution: tileLayers[currentLayer].attribution,
+                maxZoom: 19
+            });
+            
+            newLayer.addTo(map);
+            updateDebug(`Layer changed to: ${tileLayers[currentLayer].name}`);
+        }
+        
+        // Update info panel
+        function updateInfo(lat, lng, title) {
+            const infoPanel = document.getElementById('infoPanel');
+            const infoContent = document.getElementById('infoContent');
+            
+            infoContent.innerHTML = `
+                <p><strong>${title}</strong></p>
+                <p>Latitude: ${lat.toFixed(6)}</p>
+                <p>Longitude: ${lng.toFixed(6)}</p>
+                <p>Zoom: ${map.getZoom()}</p>
+            `;
+            
+            infoPanel.style.display = 'block';
+        }
+        
+        // Show/hide loading
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+        
+        // Update debug info
+        function updateDebug(message) {
+            document.getElementById('debugInfo').textContent = 'Debug: ' + message;
+        }
+        
+        // Event listener untuk Enter key
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchLocation();
+            }
+        });
+        
+        // Klik di luar results untuk menutup
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.search-panel') && !e.target.closest('.results')) {
+                document.getElementById('results').style.display = 'none';
+            }
+        });
+        
+        // 🚀 INISIALISASI KETIKA HALAMAN DIMUAT
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, initializing map...');
+            updateDebug('Initializing...');
+            
+            // Tunggu sebentar untuk memastikan semua resource loaded
+            setTimeout(function() {
+                initMap();
+            }, 100);
+        });
+        
+        // Backup initialization jika DOMContentLoaded gagal
+        window.addEventListener('load', function() {
+            if (!map) {
+                console.log('Window loaded, trying to initialize map...');
+                initMap();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+/* Custom Styles */
+#map {
+    height: 100vh;
+    width: 100%;
+    z-index: 1;
+}
+
+/* Search Panel */
+.search-panel {
+    animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+/* Search Results */
+#searchResults {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e0 #f7fafc;
+}
+
+#searchResults::-webkit-scrollbar {
+    width: 6px;
+}
+
+#searchResults::-webkit-scrollbar-track {
+    background: #f7fafc;
+}
+
+#searchResults::-webkit-scrollbar-thumb {
+    background: #cbd5e0;
+    border-radius: 3px;
+}
+
+#searchResults::-webkit-scrollbar-thumb:hover {
+    background: #a0aec0;
+}
+
+.search-result-item {
+    transition: all 0.2s ease;
+}
+
+.search-result-item:hover {
+    background: #f3f4f6;
+    transform: translateX(4px);
+}
+
+/* Map Controls */
+.map-controls button {
+    transition: all 0.2s ease;
+}
+
+.map-controls button:hover {
+    transform: scale(1.05);
+}
+
+.map-controls button:active {
+    transform: scale(0.95);
+}
+
+/* Custom Marker */
+.custom-marker {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    border: 3px solid #fff;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+    transition: all 0.3s ease;
+}
+
+.custom-marker:hover {
+    transform: rotate(-45deg) scale(1.1);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+}
+
+/* Pulse Animation */
+.pulse-marker {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 15px rgba(102, 126, 234, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(102, 126, 234, 0);
+    }
+}
+
+/* Loading Spinner */
+.loading-spinner {
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #4f46e5;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Toast Notifications */
+.toast {
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(100%);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.toast.removing {
+    animation: slideOut 0.3s ease-out;
+}
+
+@keyframes slideOut {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(100%);
+    }
+}
+
+/* Location Details Panel */
+#locationDetails {
+    animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Layers Panel */
+#layersPanel {
+    animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Place Categories */
+.place-category {
+    transition: all 0.2s ease;
+}
+
+.place-category:hover {
+    transform: translateY(-2px);
+}
+
+.place-category.active {
+    background: #eef2ff;
+    border-color: #6366f1;
+}
+
+/* Quick Search Buttons */
+.quick-search {
+    transition: all 0.2s ease;
+}
+
+.quick-search:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Leaflet Popup Customization */
+.leaflet-popup-content-wrapper {
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.leaflet-popup-content {
+    margin: 12px;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+.leaflet-popup-tip {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Dark Mode Layer */
+.leaflet-container.dark {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+.leaflet-container.dark .leaflet-popup-content-wrapper {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+/* Responsive Design */
+@media (max-width: 640px) {
+    .search-panel {
+        width: 95%;
+    }
+    
+    .map-controls {
+        top: auto;
+        bottom: 80px;
+        right: 10px;
+        flex-direction: row;
+        display: flex;
+        gap: 2px;
+        background: white;
+        padding: 4px;
+        border-radius: 8px;
+    }
+    
+    #locationDetails {
+        left: 10px;
+        right: 10px;
+        max-width: none;
+    }
+    
+    .place-category span {
+        display: none;
+    }
+    
+    .place-category {
+        padding: 8px;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .search-panel,
+    .map-controls,
+    #locationDetails,
+    #layersPanel,
+    #loadingOverlay {
+        display: none !important;
+    }
+    
+    #map {
+        height: 100vh;
+    }
+}
